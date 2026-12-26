@@ -1597,10 +1597,14 @@ def _singular_values(M):
     condition_number
     """
 
-    if M.rows >= M.cols:
-        valmultpairs = M.H.multiply(M).eigenvals()
+    gram = M.H.multiply(M) if M.rows >= M.cols else M.multiply(M.H)
+    rational = gram._rep.domain in (ZZ, QQ)
+    if rational:
+        # Gram eigenvalues are real and nonnegative. Use root isolation
+        # to avoid complex radicals that Min and Max cannot compare.
+        valmultpairs = gram.eigenvals(cubics=False, quartics=False)
     else:
-        valmultpairs = M.multiply(M.H).eigenvals()
+        valmultpairs = gram.eigenvals()
 
     # Expands result from eigenvals into a simple list
     vals = []
@@ -1613,7 +1617,6 @@ def _singular_values(M):
     if len(vals) < M.cols:
         vals += [M.zero] * (M.cols - len(vals))
 
-    # sort them in descending order
-    vals.sort(reverse=True, key=default_sort_key)
+    vals.sort(reverse=True, key=None if rational else default_sort_key)
 
     return vals

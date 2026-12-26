@@ -549,6 +549,19 @@ def test_singular_values():
     assert A.T.singular_values() == \
         [sqrt(sqrt(221) + 15), sqrt(15 - sqrt(221)), 0, 0]
 
+
+def test_singular_values_real_roots():
+    A = Matrix([[1, 2, 3], [4, 5, 6], [7, 8, 10]])
+    B = Matrix([[1, 1, 0, 0], [0, 2, 1, 0], [0, 0, 3, 1], [0, 0, 0, 4]])
+    for M in (A, B, SparseMatrix.diag(A, S.Half, S.Half)):
+        roots = (M.H * M).charpoly().real_roots()
+        expected = [sqrt(r) for r in reversed(roots)]
+        assert M.norm(2) == expected[0]
+        assert M.norm(-2) == expected[-1]
+        assert M.condition_number() == expected[0] / expected[-1]
+        assert M.singular_values() == expected
+
+
 def test___eq__():
     assert (Matrix(
         [[0, 1, 1],
